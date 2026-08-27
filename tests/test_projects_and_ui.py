@@ -13,6 +13,14 @@ from src.knowledge import (
 )
 from src.models import Requirements
 from src.refinement import build_pending_follow_up
+from components.scroll_navigation import (
+    LEAD_FORM_SCROLL_PENDING_STATE_KEY,
+    LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY,
+    PROPERTY_DETAILS_SCROLL_PENDING_STATE_KEY,
+    PROPERTY_DETAILS_SCROLL_REQUEST_ID_STATE_KEY,
+    SEARCH_RESULTS_SCROLL_PENDING_STATE_KEY,
+    SEARCH_RESULTS_SCROLL_REQUEST_ID_STATE_KEY,
+)
 
 
 def _app_test(monkeypatch, *, view: str = "home") -> AppTest:
@@ -49,7 +57,9 @@ def test_property_details_renders_interest_cta(monkeypatch) -> None:
     app = details.click().run(timeout=20)
     assert not app.exception
     assert app.session_state["selected_property_id"] == property_id
-    assert app.session_state["scroll_target"] is None
+    assert app.session_state[PROPERTY_DETAILS_SCROLL_PENDING_STATE_KEY] is False
+    assert app.session_state[PROPERTY_DETAILS_SCROLL_REQUEST_ID_STATE_KEY] == 1
+    assert app.session_state[LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY] == 0
     assert any('id="selected-property-details"' in item.value for item in app.markdown)
     assert any(
         button.label == "مهتم بالوحدة" and str(button.key).startswith("detail_interest_")
@@ -65,15 +75,17 @@ def test_interest_action_opens_anonymous_lead_form(monkeypatch) -> None:
     app = interest.click().run(timeout=20)
     assert not app.exception
     assert app.session_state["interested_property_id"] == property_id
-    assert app.session_state["scroll_request_id"] == 1
-    assert app.session_state["scroll_target"] is None
+    assert app.session_state[LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY] == 1
+    assert app.session_state[LEAD_FORM_SCROLL_PENDING_STATE_KEY] is False
+    assert app.session_state[SEARCH_RESULTS_SCROLL_REQUEST_ID_STATE_KEY] == 0
+    assert app.session_state[PROPERTY_DETAILS_SCROLL_REQUEST_ID_STATE_KEY] == 0
     labels = {item.label for item in app.text_input}
     assert {"الاسم", "رقم الموبايل"}.issubset(labels)
     assert any(button.label == "إرسال الطلب" for button in app.button)
 
     app = app.run(timeout=20)
-    assert app.session_state["scroll_request_id"] == 1
-    assert app.session_state["scroll_target"] is None
+    assert app.session_state[LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY] == 1
+    assert app.session_state[LEAD_FORM_SCROLL_PENDING_STATE_KEY] is False
 
     later_interest = next(
         button
@@ -84,8 +96,9 @@ def test_interest_action_opens_anonymous_lead_form(monkeypatch) -> None:
     later_property_id = str(later_interest.key).removeprefix("featured_interest_")
     app = later_interest.click().run(timeout=20)
     assert app.session_state["interested_property_id"] == later_property_id
-    assert app.session_state["scroll_request_id"] == 2
-    assert app.session_state["scroll_target"] is None
+    assert app.session_state[LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY] == 2
+    assert app.session_state[LEAD_FORM_SCROLL_PENDING_STATE_KEY] is False
+    assert app.session_state[SEARCH_RESULTS_SCROLL_PENDING_STATE_KEY] is False
 
 
 def test_projects_navigation_opens_project_details(monkeypatch) -> None:

@@ -14,6 +14,14 @@ from src.quick_filters import (
     requirements_from_quick_filters,
     toggle_quick_filter_id,
 )
+from components.scroll_navigation import (
+    LEAD_FORM_SCROLL_PENDING_STATE_KEY,
+    LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY,
+    PROPERTY_DETAILS_SCROLL_PENDING_STATE_KEY,
+    PROPERTY_DETAILS_SCROLL_REQUEST_ID_STATE_KEY,
+    SEARCH_RESULTS_SCROLL_PENDING_STATE_KEY,
+    SEARCH_RESULTS_SCROLL_REQUEST_ID_STATE_KEY,
+)
 
 
 APP_PATH = Path(__file__).resolve().parent.parent / "app.py"
@@ -80,6 +88,29 @@ def test_selecting_filter_does_not_execute_search(monkeypatch) -> None:
     assert app.session_state["quick_filter_ids"] == ["apartment_under_3m"]
     assert app.session_state["has_searched"] is False
     assert app.session_state["match_results"] == []
+    assert app.session_state[SEARCH_RESULTS_SCROLL_REQUEST_ID_STATE_KEY] == 0
+    assert app.session_state[LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY] == 0
+    assert app.session_state[PROPERTY_DETAILS_SCROLL_REQUEST_ID_STATE_KEY] == 0
+
+
+def test_first_quick_filter_search_scrolls_only_to_results(monkeypatch) -> None:
+    app = _app_test(monkeypatch)
+    app = _button(app, "quick_filter_apartment_under_3m").click().run(timeout=20)
+
+    app.session_state[LEAD_FORM_SCROLL_PENDING_STATE_KEY] = True
+    app.session_state[LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY] = 4
+    app = _button(app, "run_combined_property_search").click().run(timeout=20)
+
+    assert not app.exception
+    assert app.session_state["has_searched"] is True
+    assert app.session_state[SEARCH_RESULTS_SCROLL_REQUEST_ID_STATE_KEY] == 1
+    assert app.session_state[SEARCH_RESULTS_SCROLL_PENDING_STATE_KEY] is False
+    assert app.session_state[LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY] == 4
+    assert app.session_state[LEAD_FORM_SCROLL_PENDING_STATE_KEY] is False
+    assert app.session_state[PROPERTY_DETAILS_SCROLL_REQUEST_ID_STATE_KEY] == 0
+    assert app.session_state[PROPERTY_DETAILS_SCROLL_PENDING_STATE_KEY] is False
+    assert any('id="nova-search-results"' in item.value for item in app.markdown)
+    assert not any('id="interest"' in item.value for item in app.markdown)
 
 
 def test_multiple_filters_stay_selected_and_clicking_again_removes_one(monkeypatch) -> None:
@@ -183,7 +214,9 @@ def test_homepage_exact_query_survives_llm_runtime_failure(monkeypatch) -> None:
     assert requirements.budget_max == 3_000_000
     assert app.session_state["has_searched"] is True
     assert app.session_state["match_results"]
-    assert app.session_state["scroll_target"] is None
+    assert app.session_state[SEARCH_RESULTS_SCROLL_PENDING_STATE_KEY] is False
+    assert app.session_state[SEARCH_RESULTS_SCROLL_REQUEST_ID_STATE_KEY] == 1
+    assert app.session_state[LEAD_FORM_SCROLL_REQUEST_ID_STATE_KEY] == 0
     assert any('id="nova-search-results"' in item.value for item in app.markdown)
 
 

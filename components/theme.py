@@ -38,7 +38,7 @@ def inject_theme(brand: BrandConfig) -> None:
   --green: #2E7D5B;
   --border: #E8E2D9;
 }}
-html {{ scroll-behavior: smooth; direction:rtl; max-width:100%; overflow-x:hidden; }}
+html {{ scroll-behavior: auto; direction:rtl; max-width:100%; overflow-x:hidden; }}
 .nova-scroll-anchor {{ position:relative; height:0; scroll-margin-top:1rem; }}
 body, [data-testid="stAppViewContainer"] {{
   background: var(--off-white);

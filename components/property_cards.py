@@ -26,6 +26,8 @@ from src.utils import safe_html
 from components.scroll_navigation import (
     LEAD_FORM_TARGET,
     PROPERTY_DETAILS_TARGET,
+    SEARCH_RESULTS_TARGET,
+    cancel_scroll,
     render_requested_scroll,
     render_scroll_anchor,
     request_scroll,
@@ -102,6 +104,8 @@ def _begin_interest(property_id: str) -> None:
     st.session_state.interested_property_id = property_id
     st.session_state.lead_success = False
     st.session_state.lead_notification_status = None
+    cancel_scroll(SEARCH_RESULTS_TARGET)
+    cancel_scroll(PROPERTY_DETAILS_TARGET)
     request_scroll(LEAD_FORM_TARGET)
 
 
@@ -134,6 +138,8 @@ def render_property_grid(
             if action_columns[0].button(t("card.view_details"), key=f"{key_prefix}_detail_{item.property_id}", width="stretch"):
                 _record_view(item.property_id)
                 st.session_state.selected_property_id = item.property_id
+                cancel_scroll(SEARCH_RESULTS_TARGET)
+                cancel_scroll(LEAD_FORM_TARGET)
                 request_scroll(PROPERTY_DETAILS_TARGET)
                 st.rerun()
             compare_label = t("card.added") if item.property_id in st.session_state.get("compare_ids", []) else t("card.compare")

@@ -11,10 +11,13 @@ from components.property_cards import render_property_details, render_property_g
 from components.saved_properties import render_saved_properties_page
 from components.scroll_navigation import (
     LEAD_FORM_TARGET,
+    PROPERTY_DETAILS_TARGET,
     SEARCH_RESULTS_TARGET,
+    cancel_scroll,
     render_requested_scroll,
     render_scroll_anchor,
     request_scroll,
+    scroll_state_defaults,
 )
 from components.theme import inject_theme, render_header
 from src.comparison import find_match_result
@@ -101,8 +104,7 @@ def initialize_session() -> None:
         "conversation": [],
         "quick_filter_ids": [],
         "properties_visible_count": 12,
-        "scroll_target": None,
-        "scroll_request_id": 0,
+        **scroll_state_defaults(),
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -110,6 +112,8 @@ def initialize_session() -> None:
 
 
 def toggle_home_quick_filter(filter_id: str) -> None:
+    cancel_scroll(LEAD_FORM_TARGET)
+    cancel_scroll(PROPERTY_DETAILS_TARGET)
     st.session_state.quick_filter_ids = toggle_quick_filter_id(
         st.session_state.get("quick_filter_ids", []),
         filter_id,
@@ -117,6 +121,8 @@ def toggle_home_quick_filter(filter_id: str) -> None:
 
 
 def clear_home_quick_filters() -> None:
+    cancel_scroll(LEAD_FORM_TARGET)
+    cancel_scroll(PROPERTY_DETAILS_TARGET)
     st.session_state.quick_filter_ids = []
 
 
@@ -205,6 +211,8 @@ def perform_search(
     st.session_state.has_searched = True
     st.session_state.pending_follow_up = build_pending_follow_up(requirements)
     st.session_state.selected_property_id = None
+    cancel_scroll(LEAD_FORM_TARGET)
+    cancel_scroll(PROPERTY_DETAILS_TARGET)
     request_scroll(SEARCH_RESULTS_TARGET)
     arabic_response = not query.strip() or use_arabic_response(query)
     if pending:
@@ -287,7 +295,8 @@ def render_refinement_inputs(properties: list[Property]) -> None:
         if pending
         else t("followup.chat_placeholder")
     )
-    chat_answer = st.chat_input(chat_placeholder, key="recommendation_chat")
+    with st.container(key="recommendation_chat_shell"):
+        chat_answer = st.chat_input(chat_placeholder, key="recommendation_chat")
     if chat_answer:
         if perform_search(
             chat_answer,
@@ -416,7 +425,6 @@ def render_home(
         else:
             st.info(t("search.none"))
         render_refinement_inputs(all_properties)
-        render_requested_scroll(SEARCH_RESULTS_TARGET)
     st.markdown(
         f'<div class="section-head home-section-head"><div><div class="eyebrow">{t("featured.eyebrow")}</div><h2>{t("featured.title")}</h2></div><p>{t("featured.subtitle")}</p></div>',
         unsafe_allow_html=True,
@@ -602,3 +610,4 @@ render_ask_nova(
     compared_property_ids=tuple(st.session_state.compare_ids),
 )
 render_footer()
+render_requested_scroll(SEARCH_RESULTS_TARGET)
