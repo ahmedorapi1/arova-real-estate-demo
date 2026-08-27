@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Iterable
 
-from src.email_service import EmailNotifier
+from src.email_service import EmailDeliveryResult, EmailNotifier
 from src.models import (
     LOWEST_DOWN_PAYMENT_PREFERENCE,
     Lead,
@@ -29,6 +29,7 @@ class LeadSaveError(RuntimeError):
 class LeadSubmissionResult:
     lead: Lead
     notification_sent: bool
+    notification_status: str
 
 
 def valid_phone(phone: str) -> bool:
@@ -141,10 +142,34 @@ class LeadService:
             logger.exception("Lead persistence failed")
             raise LeadSaveError("We could not submit your request right now. Please try again.") from exc
 
-        notification_sent = True
         try:
-            self.notifier.send_new_lead(lead)
-        except Exception:
-            notification_sent = False
-            logger.exception("Lead %s was saved, but Gmail notification failed", lead.lead_id)
-        return LeadSubmissionResult(lead=lead, notification_sent=notification_sent)
+            delivery = self.notifier.send_new_lead(lead)
+        except Exception as exc:
+            logger.error(
+                "Lead saved but email notifier raised | operation=email_notifier.send_new_lead | exception_type=%s | lead_id=%s",
+                type(exc).__name__,
+                lead.lead_id,
+            )
+            delivery = EmailDeliveryResult(
+                delivered=False,
+                status="email_notifier_failed",
+            )
+
+        if isinstance(delivery, EmailDeliveryResult):
+            notification_sent = delivery.delivered
+            notification_status = delivery.status
+        else:
+            notification_sent = delivery is True
+            notification_status = "sent" if notification_sent else "email_notifier_failed"
+
+        if not notification_sent:
+            logger.warning(
+                "Lead saved but Gmail notification was not delivered | lead_id=%s | status=%s",
+                lead.lead_id,
+                notification_status,
+            )
+        return LeadSubmissionResult(
+            lead=lead,
+            notification_sent=notification_sent,
+            notification_status=notification_status,
+        )

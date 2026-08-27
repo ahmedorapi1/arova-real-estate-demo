@@ -24,6 +24,7 @@ from src.saved_properties import is_property_saved, toggle_saved_property
 from src.utils import safe_html
 
 from components.scroll_navigation import (
+    LEAD_FORM_TARGET,
     PROPERTY_DETAILS_TARGET,
     render_requested_scroll,
     render_scroll_anchor,
@@ -100,6 +101,8 @@ def _begin_interest(property_id: str) -> None:
     _record_view(property_id)
     st.session_state.interested_property_id = property_id
     st.session_state.lead_success = False
+    st.session_state.lead_notification_status = None
+    request_scroll(LEAD_FORM_TARGET)
 
 
 def render_property_grid(

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 from components.scroll_navigation import (
+    LEAD_FORM_TARGET,
     PROPERTY_DETAILS_TARGET,
+    SCROLL_REQUEST_ID_STATE_KEY,
     SCROLL_TARGET_STATE_KEY,
     SEARCH_RESULTS_TARGET,
     consume_scroll_target,
     render_browser_script,
+    render_requested_scroll,
 )
 
 
@@ -45,3 +48,24 @@ def test_browser_script_uses_current_streamlit_iframe_api(monkeypatch) -> None:
             {"height": 1, "tab_index": -1},
         )
     ]
+
+
+def test_lead_form_scroll_uses_one_request_and_is_consumed(monkeypatch) -> None:
+    import components.scroll_navigation as navigation
+
+    state = {
+        SCROLL_TARGET_STATE_KEY: LEAD_FORM_TARGET,
+        SCROLL_REQUEST_ID_STATE_KEY: 7,
+    }
+    scripts = []
+    monkeypatch.setattr(navigation.st, "session_state", state)
+    monkeypatch.setattr(navigation, "render_browser_script", scripts.append)
+
+    assert render_requested_scroll(LEAD_FORM_TARGET) is True
+    assert state[SCROLL_TARGET_STATE_KEY] is None
+    assert len(scripts) == 1
+    assert scripts[0].count("scrollIntoView") == 1
+    assert "maxAttempts" not in scripts[0]
+    assert "requestKey" in scripts[0]
+    assert render_requested_scroll(LEAD_FORM_TARGET) is False
+    assert len(scripts) == 1

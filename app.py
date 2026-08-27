@@ -10,6 +10,7 @@ from components.projects import render_project_details_page, render_projects_pag
 from components.property_cards import render_property_details, render_property_grid
 from components.saved_properties import render_saved_properties_page
 from components.scroll_navigation import (
+    LEAD_FORM_TARGET,
     SEARCH_RESULTS_TARGET,
     render_requested_scroll,
     render_scroll_anchor,
@@ -94,6 +95,7 @@ def initialize_session() -> None:
         "last_refinement": None,
         "has_searched": False,
         "lead_success": False,
+        "lead_notification_status": None,
         "project_answers": {},
         "project_chat_matches": {},
         "conversation": [],
@@ -299,9 +301,15 @@ def render_refinement_inputs(properties: list[Property]) -> None:
 def safe_notifier():
     try:
         return make_email_notifier(CONFIG)
-    except Exception:
-        logger.exception("Gmail notifier could not be initialized")
-        return NullEmailNotifier()
+    except Exception as exc:
+        logger.error(
+            "Gmail notifier initialization failed | operation=gmail.client.initialize | exception_type=%s | reason=unexpected_initialization_error",
+            type(exc).__name__,
+        )
+        return NullEmailNotifier(
+            status="invalid_gmail_credentials",
+            recipient=CONFIG.brand.company_email,
+        )
 
 
 def render_home(
@@ -452,12 +460,19 @@ def render_lead_capture(property_by_id: dict[str, Property]) -> None:
     if not interested_id:
         return
     if st.session_state.lead_success:
-        st.success(t("lead.success"))
+        notification_status = st.session_state.get("lead_notification_status")
+        if notification_status == "sent":
+            st.success(t("lead.success"))
+        elif notification_status == "not_configured":
+            st.info(t("lead.saved_email_not_configured"))
+        else:
+            st.warning(t("lead.saved_email_failed"))
         if interested_property:
             st.markdown(f"**{t('lead.selected')}** <bdi>{safe_html(interested_property.title)}</bdi>", unsafe_allow_html=True)
         return
 
     payload = render_lead_form(interested_property)
+    render_requested_scroll(LEAD_FORM_TARGET)
     if not payload:
         return
     match_result = find_match_result(st.session_state.match_results, interested_id)
@@ -468,7 +483,7 @@ def render_lead_capture(property_by_id: dict[str, Property]) -> None:
         if item.get("role") == "customer"
     ]
     try:
-        service.submit(
+        result = service.submit(
             name=payload["name"],
             phone=payload["phone"],
             preferred_contact_time=payload["preferred_contact_time"],
@@ -491,6 +506,7 @@ def render_lead_capture(property_by_id: dict[str, Property]) -> None:
         st.error(t("lead.failed"))
     else:
         st.session_state.lead_success = True
+        st.session_state.lead_notification_status = result.notification_status
         st.rerun()
 
 

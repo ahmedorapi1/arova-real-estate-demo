@@ -11,10 +11,12 @@ SCROLL_TARGET_STATE_KEY = "scroll_target"
 SCROLL_REQUEST_ID_STATE_KEY = "scroll_request_id"
 SEARCH_RESULTS_TARGET = "results"
 PROPERTY_DETAILS_TARGET = "details"
+LEAD_FORM_TARGET = "interest"
 
 ANCHOR_IDS = {
     SEARCH_RESULTS_TARGET: "nova-search-results",
     PROPERTY_DETAILS_TARGET: "selected-property-details",
+    LEAD_FORM_TARGET: "interest",
 }
 
 
@@ -65,16 +67,13 @@ def render_requested_scroll(target: str) -> bool:
 (() => {{
   const targetId = {json.dumps(anchor_id)};
   const requestId = {request_id};
-  const maxAttempts = 5;
-  let attempts = 0;
+  const requestKey = `${{targetId}}:${{requestId}}`;
   const scrollToTarget = () => {{
+    if (window.parent.__aqarflowLastScrollRequest === requestKey) return;
     const targetElement = window.parent.document.getElementById(targetId);
     if (targetElement) {{
+      window.parent.__aqarflowLastScrollRequest = requestKey;
       targetElement.scrollIntoView({{ behavior: "smooth", block: "start" }});
-    }}
-    attempts += 1;
-    if (attempts < maxAttempts) {{
-      window.setTimeout(scrollToTarget, 200);
     }}
   }};
   window.setTimeout(scrollToTarget, 75);

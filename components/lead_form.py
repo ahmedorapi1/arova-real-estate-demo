@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import streamlit as st
 
+from components.scroll_navigation import LEAD_FORM_TARGET, render_scroll_anchor
 from src.i18n import format_egp_ar, t
 from src.models import Property
 
 
 def render_lead_form(item: Property | None) -> dict[str, str] | None:
-    st.markdown('<div id="interest"></div>', unsafe_allow_html=True)
+    render_scroll_anchor(LEAD_FORM_TARGET)
     st.header(t("lead.title"))
     if item:
         st.caption(t("lead.item_caption", title=item.title, price=format_egp_ar(item.price)))

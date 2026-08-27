@@ -61,11 +61,31 @@ def test_interest_action_opens_anonymous_lead_form(monkeypatch) -> None:
     app = _app_test(monkeypatch)
     assert not any(item.label == "الاسم" for item in app.text_input)
     interest = next(button for button in app.button if str(button.key).startswith("featured_interest_"))
+    property_id = str(interest.key).removeprefix("featured_interest_")
     app = interest.click().run(timeout=20)
     assert not app.exception
+    assert app.session_state["interested_property_id"] == property_id
+    assert app.session_state["scroll_request_id"] == 1
+    assert app.session_state["scroll_target"] is None
     labels = {item.label for item in app.text_input}
     assert {"الاسم", "رقم الموبايل"}.issubset(labels)
     assert any(button.label == "إرسال الطلب" for button in app.button)
+
+    app = app.run(timeout=20)
+    assert app.session_state["scroll_request_id"] == 1
+    assert app.session_state["scroll_target"] is None
+
+    later_interest = next(
+        button
+        for button in app.button
+        if str(button.key).startswith("featured_interest_")
+        and str(button.key).removeprefix("featured_interest_") != property_id
+    )
+    later_property_id = str(later_interest.key).removeprefix("featured_interest_")
+    app = later_interest.click().run(timeout=20)
+    assert app.session_state["interested_property_id"] == later_property_id
+    assert app.session_state["scroll_request_id"] == 2
+    assert app.session_state["scroll_target"] is None
 
 
 def test_projects_navigation_opens_project_details(monkeypatch) -> None:
