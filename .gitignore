@@ -1,0 +1,13 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.streamlit/secrets.toml
+credentials*.json
+token*.json
+data/demo_leads.csv
+logs/
+.DS_Store
+

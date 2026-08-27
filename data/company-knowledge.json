@@ -1,0 +1,52 @@
+{
+  "demo_data": true,
+  "company": {
+    "name": "NOVA RESIDENCES",
+    "business_type": "Real Estate Sales & Property Advisory",
+    "office_location": "New Damietta, Central Area, Damietta, Egypt",
+    "office_location_ar": "دمياط الجديدة، المنطقة المركزية، دمياط",
+    "working_days": "Saturday – Thursday",
+    "working_days_ar": "من السبت للخميس",
+    "working_hours": "9:00 AM – 6:00 PM",
+    "working_hours_ar": "9 صباحًا لحد 6 مساءً",
+    "friday_hours": "Closed",
+    "friday_hours_ar": "إجازة",
+    "phone": "+20 100 000 0000",
+    "whatsapp": "+20 100 000 0000",
+    "email": "sales@novaresidences.demo"
+  },
+  "policies": {
+    "availability": {
+      "en": "Property availability and prices may change without prior notice. Final availability must be confirmed by a NOVA sales representative before reservation.",
+      "ar": "توافر الوحدات والأسعار ممكن يتغير من غير إشعار مسبق. لازم مستشار مبيعات من NOVA يأكد التوافر النهائي قبل الحجز."
+    },
+    "reservation": {
+      "en": "A unit may be temporarily reserved after the customer provides the required identification information and pays the applicable reservation amount. Reservation amounts and periods differ by project and developer, and the final terms depend on the selected property.",
+      "ar": "ممكن يتم حجز الوحدة مؤقتًا بعد تقديم بيانات إثبات الهوية المطلوبة وسداد مبلغ الحجز المطبق. قيمة ومدة الحجز بتختلف حسب المشروع والمطور، والشروط النهائية بتعتمد على الوحدة المختارة."
+    },
+    "cancellation": {
+      "en": "Cancellation and refund conditions depend on the developer and the specific project. Please confirm the applicable terms with a NOVA sales representative before making a payment.",
+      "ar": "شروط الإلغاء والاسترداد بتعتمد على المطور والمشروع المحدد. من فضلك أكد الشروط المطبقة مع مستشار مبيعات من NOVA قبل دفع أي مبلغ."
+    },
+    "pricing": {
+      "en": "Displayed prices are based on the latest available inventory data. Prices, discounts, maintenance fees, payment plans, and developer offers may change. The final commercial offer must be confirmed before purchase.",
+      "ar": "الأسعار المعروضة مبنية على أحدث بيانات مخزون متاحة. الأسعار والخصومات ورسوم الصيانة وأنظمة السداد وعروض المطور ممكن تتغير، ولازم تأكيد العرض التجاري النهائي قبل الشراء."
+    },
+    "payment_plans": {
+      "en": "Payment plans vary by developer, project, unit, and current promotions. NOVA AI can search the listed inventory by budget, down payment, installment period, and monthly or quarterly payment preferences when those details are available.",
+      "ar": "أنظمة السداد بتختلف حسب المطور والمشروع والوحدة والعروض الحالية. يقدر NOVA AI يبحث في المخزون المسجل حسب الميزانية والمقدم ومدة التقسيط وتفضيل القسط الشهري أو الربع سنوي لما تكون البيانات دي متاحة."
+    },
+    "required_documents": {
+      "en": "Typical initial documents may include a valid national ID or passport, contact information, a reservation form when applicable, and any additional documents requested by the developer. Requirements vary by transaction.",
+      "ar": "المستندات الأولية المعتادة ممكن تشمل بطاقة رقم قومي أو جواز سفر ساري، وبيانات التواصل، ونموذج حجز لو مطلوب، وأي مستندات إضافية يطلبها المطور. المتطلبات بتختلف حسب كل معاملة."
+    },
+    "viewings": {
+      "en": "Property consultations and viewing appointments can be requested during working hours and are subject to sales-team availability.",
+      "ar": "تقدر تطلب استشارة أو معاينة خلال مواعيد العمل، وتأكيد الموعد بيكون حسب توافر فريق المبيعات."
+    },
+    "disclaimer": {
+      "en": "Ask NOVA AI uses information currently available in the NOVA platform. Unlisted prices, availability, discounts, payment plans, delivery dates, and legal terms must be confirmed by a NOVA sales representative.",
+      "ar": "Ask NOVA AI بيعتمد على المعلومات المتاحة حاليًا في منصة NOVA. أي أسعار أو توافر أو خصومات أو أنظمة سداد أو مواعيد استلام أو شروط قانونية غير مسجلة لازم يأكدها مستشار مبيعات من NOVA."
+    }
+  }
+}
