@@ -91,7 +91,8 @@ All company identity is centralized in `src/config.py` and can be replaced witho
 | `OLLAMA_HEALTH_TIMEOUT_SECONDS`, `OLLAMA_TIMEOUT_SECONDS` | Local health timeout and optional Ollama-specific generation-timeout override |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Direct OpenAI credential and explicitly selected model |
 | `GOOGLE_SPREADSHEET_ID` | Live operational spreadsheet |
-| `GOOGLE_CREDENTIALS_JSON` | Full authorized-user or service-account JSON, preferably as a multiline secret |
+| `[google_service_account]` | Preferred Streamlit Secrets table for hosted Google Sheets authentication |
+| `GOOGLE_CREDENTIALS_JSON` | Existing inline JSON/file-path credential input used for local OAuth fallback and Gmail |
 | `GMAIL_SENDER` | Authorized Gmail sender address |
 | `INVENTORY_CACHE_TTL` | Inventory refresh interval in seconds |
 
@@ -123,7 +124,15 @@ Use `|` between amenities and between project images. Project images belong here
 
 The Viewings tab is reserved for the next scheduling step and is not written by V1.
 
-Enable the Google Sheets API in a Google Cloud project. For a service account, share the spreadsheet with its email address as Editor. Put the complete credential JSON in `GOOGLE_CREDENTIALS_JSON`, set `GOOGLE_SPREADSHEET_ID`, and change `DATA_MODE` to `google_sheets`.
+Enable the Google Sheets API in a Google Cloud project. Share the private spreadsheet with the Service Account email as Editor; do not enable public-link access. Set `GOOGLE_SPREADSHEET_ID` and change `DATA_MODE` to `google_sheets`.
+
+Google Sheets authentication uses this priority:
+
+1. The nested `st.secrets["google_service_account"]` table on Streamlit Community Cloud.
+2. The existing `GOOGLE_CREDENTIALS_JSON` value for local development. It may contain inline authorized-user/service-account JSON or a local path such as `token.json`.
+3. If neither source exists, the repository raises a safe configuration error, the app logs the missing configuration without credential values, and the normal inventory-loading error UI is shown.
+
+The Service Account is created directly from the in-memory Secrets dictionary and is given only `https://www.googleapis.com/auth/spreadsheets`, the scope already required for reading inventory and appending leads. No credential or private-key file is written to disk.
 
 ## Gmail API setup
 
@@ -133,6 +142,8 @@ Enable the Gmail API in the same Google Cloud project.
 - Consumer Gmail: generate an OAuth authorized-user credential with a refresh token and the Gmail send scope outside the deployed app, then store that JSON as `GOOGLE_CREDENTIALS_JSON`.
 
 The credential also needs Sheets access. Test both a sheet append and an email from the deployment environment before launch. If Gmail fails after a sheet append, the visitor still sees a successful submission and the technical error is written to `logs/aqarflow.log`.
+
+Gmail authentication is unchanged by the Streamlit Service Account addition. It continues to use `GOOGLE_CREDENTIALS_JSON` plus `GMAIL_SENDER`. When Sheets uses `[google_service_account]`, leave `GOOGLE_CREDENTIALS_JSON` blank unless Gmail is also configured; for hosted Gmail, store the required JSON inline in Secrets rather than referring to a local `token.json` path.
 
 ## Language provider setup
 
@@ -243,10 +254,35 @@ The suite covers multilingual parsing, unavailable-unit exclusion, strict filter
 
 1. Push the repository to a private GitHub repository.
 2. Create a Streamlit Community Cloud app with `app.py` as the entrypoint.
-3. Paste production settings into the app’s Secrets panel using `.streamlit/secrets.toml.example` as a guide.
-4. Use `DATA_MODE="google_sheets"`; do not rely on demo lead CSV storage in production.
-5. Confirm that the service account can edit the spreadsheet and that Gmail delegation/OAuth works.
-6. Validate mobile layout, image accessibility, lead append, and email receipt before sharing the URL.
+3. Open **App → Settings / Advanced settings → Secrets**.
+4. Paste the production TOML using `.streamlit/secrets.toml.example` as a guide. Add `GOOGLE_SPREADSHEET_ID` at the top level and the complete `[google_service_account]` table exactly as downloaded from Google Cloud.
+5. Use `DATA_MODE="google_sheets"`; do not rely on demo lead CSV storage in production.
+6. Do not upload `credentials.json`, `token.json`, a Service Account JSON file, `.env`, or `.streamlit/secrets.toml` to GitHub.
+7. Confirm that the private spreadsheet is shared with `client_email` as Editor and that Gmail delegation/OAuth works if email notifications are enabled.
+8. Validate mobile layout, image accessibility, lead append, and email receipt before sharing the URL.
+
+Minimal hosted Sheets configuration:
+
+```toml
+DATA_MODE = "google_sheets"
+GOOGLE_SPREADSHEET_ID = "YOUR_SPREADSHEET_ID"
+
+[google_service_account]
+type = "service_account"
+project_id = "YOUR_GOOGLE_CLOUD_PROJECT_ID"
+private_key_id = "YOUR_PRIVATE_KEY_ID"
+private_key = """-----BEGIN PRIVATE KEY-----
+YOUR_PRIVATE_KEY_MATERIAL
+-----END PRIVATE KEY-----
+"""
+client_email = "YOUR_SERVICE_ACCOUNT_EMAIL"
+client_id = "YOUR_SERVICE_ACCOUNT_CLIENT_ID"
+auth_uri = "https://accounts.google.com/o/oauth2/auth"
+token_uri = "https://oauth2.googleapis.com/token"
+auth_provider_x509_cert_url = "https://www.googleapis.com/oauth2/v1/certs"
+client_x509_cert_url = "YOUR_SERVICE_ACCOUNT_X509_CERT_URL"
+universe_domain = "googleapis.com"
+```
 
 ## Security and operations
 

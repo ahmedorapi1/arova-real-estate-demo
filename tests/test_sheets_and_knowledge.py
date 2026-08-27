@@ -16,8 +16,11 @@ class Executable:
 class FakeValues:
     def __init__(self):
         self.append_body = None
+        self.get_kwargs = None
+        self.append_kwargs = None
 
     def get(self, **kwargs):
+        self.get_kwargs = kwargs
         if "Properties" in kwargs["range"]:
             return Executable(
                 {
@@ -30,6 +33,7 @@ class FakeValues:
         return Executable({"values": []})
 
     def append(self, **kwargs):
+        self.append_kwargs = kwargs
         self.append_body = kwargs["body"]
         return Executable({"updates": {"updatedRows": 1}})
 
@@ -51,8 +55,12 @@ def test_google_sheet_abstraction_reads_headers_and_appends_lead() -> None:
     properties = repository.load_properties()
     assert properties[0].property_id == "T001"
     assert properties[0].status == "Available"
+    assert service.values_api.get_kwargs["spreadsheetId"] == "sheet-id"
+    assert service.values_api.get_kwargs["range"] == "'Properties'!A:ZZ"
     lead = Lead("L1", "now", "A", "01000000000", None, None, "", "", None, "", "", "", "", None, "New", "Summary")
     repository.save_lead(lead)
+    assert service.values_api.append_kwargs["spreadsheetId"] == "sheet-id"
+    assert service.values_api.append_kwargs["range"] == "'Leads'!A:Q"
     assert service.values_api.append_body == {"values": [lead.as_row()]}
     assert service.values_api.append_body["values"][0][4:6] == ["", ""]
 

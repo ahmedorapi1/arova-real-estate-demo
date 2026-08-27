@@ -30,6 +30,17 @@ def _secret(name: str, default: Any = "") -> Any:
         return default
 
 
+def _secret_mapping(name: str) -> dict[str, Any]:
+    """Read a nested Streamlit Secrets table without persisting or logging it."""
+    try:
+        import streamlit as st
+
+        value = st.secrets.get(name, {})
+        return dict(value) if value else {}
+    except Exception:
+        return {}
+
+
 @dataclass(frozen=True)
 class BrandConfig:
     company_name: str
@@ -50,6 +61,7 @@ class AppConfig:
     data_mode: str
     spreadsheet_id: str
     google_credentials_json: str
+    google_service_account: dict[str, Any]
     gmail_sender: str
     llm_provider: str
     llm_timeout_seconds: float
@@ -70,7 +82,10 @@ class AppConfig:
 
     @property
     def has_google_config(self) -> bool:
-        return bool(self.spreadsheet_id and self.google_credentials_json)
+        return bool(
+            self.spreadsheet_id
+            and (self.google_service_account or self.google_credentials_json)
+        )
 
 
 @lru_cache(maxsize=1)
@@ -98,6 +113,7 @@ def get_config() -> AppConfig:
         data_mode=str(_secret("DATA_MODE", "demo")).lower(),
         spreadsheet_id=str(_secret("GOOGLE_SPREADSHEET_ID", "")),
         google_credentials_json=str(_secret("GOOGLE_CREDENTIALS_JSON", "")),
+        google_service_account=_secret_mapping("google_service_account"),
         gmail_sender=str(_secret("GMAIL_SENDER", "")),
         llm_provider=str(_secret("LLM_PROVIDER", "ollama")).strip().lower(),
         llm_timeout_seconds=llm_timeout_seconds,
